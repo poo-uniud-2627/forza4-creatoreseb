@@ -17,7 +17,6 @@ public class Forza4ControComputer {
         GiocatoreComputer[] avversari = {
             new ComputerPrimaLibera(),
             new ComputerCasuale(),
-            new ComputerDistratto(new ComputerPrimaLibera())
         };
 
         System.out.println("=== Forza 4 contro il computer ===");
