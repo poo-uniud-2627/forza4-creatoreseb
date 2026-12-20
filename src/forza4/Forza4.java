@@ -25,6 +25,8 @@ package forza4;
  * In fondo alla classe ci sono già due metodi privati, quattroInFila e uguali: dicono se il disco
  * appena messo fa quattro in fila. Usano solo get: funzionano quando get è scritto.
  */
+
+
 public class Forza4 {
 
     /** Quante righe ha la griglia. */
@@ -32,14 +34,22 @@ public class Forza4 {
     /** Quante colonne ha la griglia. */
     public static final int COLONNE = 7;
 
-    // TODO: i campi
+    private final Disco[][] griglia;
+    private Disco turno;
+    private Disco vincitore;
+    private boolean finita;
+    private int dischiGiocati;
 
     /**
      * Una partita nuova.
      * ensures: tutte le caselle sono vuote, tocca a ROSSO.
      */
     public Forza4() {
-        // TODO
+        this.griglia = new Disco[RIGHE][COLONNE];
+        this.turno = Disco.ROSSO;
+        this.vincitore = null;
+        this.finita = false;
+        this.dischiGiocati = 0;
     }
 
     /**
@@ -47,7 +57,7 @@ public class Forza4 {
      * ensures: ROSSO o GIALLO; a partita finita null, perché non deve giocare nessuno.
      */
     public Disco getTurno() {
-        return null; // TODO
+        return turno;
     }
 
     /**
@@ -57,7 +67,12 @@ public class Forza4 {
      *   fra 0 e 6, lancia IllegalArgumentException.
      */
     public Disco get(int riga, int colonna) {
-        return null; // TODO
+        if (riga < 0 || riga >= RIGHE || colonna < 0 || colonna >= COLONNE) {
+            throw new IllegalArgumentException(
+                "Coordinate fuori griglia: (" + riga + ", " + colonna + ")"
+            );
+        }
+        return griglia[riga][colonna];
     }
 
     /**
@@ -67,7 +82,11 @@ public class Forza4 {
      *   falso. Non lancia eccezioni: per una colonna che non esiste è falso.
      */
     public boolean isValida(int colonna) {
-        return false; // TODO
+        if (finita || colonna < 0 || colonna >= COLONNE) {
+            return false;
+        }
+        // La colonna non è piena se la casella più in alto (RIGHE - 1) è ancora vuota
+        return griglia[RIGHE - 1][colonna] == null;
     }
 
     /**
@@ -80,7 +99,32 @@ public class Forza4 {
      *   Se isValida(colonna) è falso, lancia IllegalArgumentException e la partita non cambia.
      */
     public int gioca(int colonna) {
-        return -1; // TODO
+        if (!isValida(colonna)) {
+            throw new IllegalArgumentException("Mossa non valida nella colonna: " + colonna);
+        }
+
+        // Trova la casella libera più in basso
+        int riga = 0;
+        while (griglia[riga][colonna] != null) {
+            riga++;
+        }
+
+        griglia[riga][colonna] = turno;
+        dischiGiocati++;
+
+        if (quattroInFila(riga, colonna)) {
+            finita = true;
+            vincitore = turno;
+            turno = null;
+        } else if (dischiGiocati == RIGHE * COLONNE) {
+            finita = true;
+            vincitore = null;
+            turno = null;
+        } else {
+            turno = (turno == Disco.ROSSO) ? Disco.GIALLO : Disco.ROSSO;
+        }
+
+        return riga;
     }
 
     /**
@@ -88,7 +132,7 @@ public class Forza4 {
      * ensures: il colore di chi ha vinto, o null se non ha vinto nessuno (ancora, o perché è finita pari).
      */
     public Disco getVincitore() {
-        return null; // TODO
+        return vincitore;
     }
 
     /**
@@ -96,21 +140,14 @@ public class Forza4 {
      * ensures: vero se qualcuno ha vinto, o se la griglia è piena.
      */
     public boolean isFinita() {
-        return false; // TODO
+        return finita;
     }
 
     // ---------------------------------------------------------------------------------------------
     // Già scritti: non serve cambiarli. Usano solo get, quindi non dipendono da come tenete le caselle.
 
-    /**
-     * Il disco nella casella (riga, colonna) fa quattro in fila?
-     * requires: la casella (riga, colonna) esiste e non è vuota.
-     * ensures: vero se il disco in (riga, colonna) è in una fila di almeno quattro dischi del suo
-     *   colore, in orizzontale, in verticale o in una delle due diagonali; altrimenti falso.
-     *   Non cambia la partita.
-     */
     private boolean quattroInFila(int riga, int colonna) {
-        int[][] direzioni = {{0, 1}, {1, 0}, {1, 1}, {1, -1}};   // orizzontale, verticale, due diagonali
+        int[][] direzioni = {{0, 1}, {1, 0}, {1, 1}, {1, -1}};
         for (int[] d : direzioni) {
             int inFila = 1 + uguali(riga, colonna, d[0], d[1]) + uguali(riga, colonna, -d[0], -d[1]);
             if (inFila >= 4) {
@@ -120,13 +157,6 @@ public class Forza4 {
         return false;
     }
 
-    /**
-     * Quanti dischi uguali a quello in (riga, colonna) ci sono di seguito, nella direzione (dr, dc).
-     * requires: la casella (riga, colonna) esiste e non è vuota; dr e dc valgono -1, 0 o 1.
-     * ensures: il numero di dischi dello stesso colore che si incontrano partendo dalla casella
-     *   accanto, nella direzione (dr, dc), fino al primo disco diverso, alla prima casella vuota o al
-     *   bordo della griglia. La casella (riga, colonna) non si conta. Non cambia la partita.
-     */
     private int uguali(int riga, int colonna, int dr, int dc) {
         Disco d = get(riga, colonna);
         int n = 0;
